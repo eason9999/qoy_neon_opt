@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Xcode / debug symbols
+*.dSYM/
+
+# Instruments traces (these folders are huge)
+*.trace/
+*.trace/**
+
+# build outputs / binaries
+qoybench
+qoybench_baseline
+qoybench_neon
+qoybench_prof
+*.o
+
+# image assets (你說不要把圖片都傳上去)
+qoy_png/
