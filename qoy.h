@@ -1,7 +1,7 @@
 /*
 
 QOY - The "Quite OK YCbCr420A" format for fast, lossless* image compression
-                * colorspace conversion to/from RGBA is lossy, if used
+* colorspace conversion to/from RGBA is lossy, if used
 
 Dominic Szablewski - https://phoboslab.org
 Jorrit "Chainfire" Jongma
@@ -456,6 +456,14 @@ Header - Public functions */
 #ifndef QOY_H
 #define QOY_H
 
+#ifndef QOY_USE_NEON
+#define QOY_USE_NEON 1
+#endif
+#if QOY_USE_NEON && (defined(__aarch64__) || defined(__arm64__) || defined(__ARM_NEON) || defined(__ARM_NEON__))
+  #include <arm_neon.h>
+#endif
+
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -760,6 +768,41 @@ static inline int qoy_ycbcra_to_rgba_two_lines(const void* ycbcr420a_in, int wid
         g_diff = ((2886822 * (pin->cb - 128)) + (5990607 * (pin->cr - 128))) >> 23;
         b_diff = (14864613 * (pin->cb - 128)) >> 23;
 
+#if QOY_USE_NEON && (defined(__aarch64__) || defined(__arm64__) || defined(__ARM_NEON) || defined(__ARM_NEON__))
+        // ---- NEON: compute 4 pixels (2x2) at once, saturating to u8 ----
+        // r_diff/g_diff/b_diff already computed as int
+
+        // 1) load y[0..3] safely (avoid over-reading)
+        uint32_t y4;
+        __builtin_memcpy(&y4, pin->y, 4);
+
+        // lanes: [y0 y1 y2 y3 0 0 0 0]
+        uint8x8_t y_u8 = vcreate_u8((uint64_t)y4);
+        int16x8_t y_s16 = vreinterpretq_s16_u16(vmovl_u8(y_u8));
+
+        // 2) broadcast diffs
+        int16x8_t vr = vdupq_n_s16((int16_t)r_diff);
+        int16x8_t vg = vdupq_n_s16((int16_t)g_diff);
+        int16x8_t vb = vdupq_n_s16((int16_t)b_diff);
+
+        // 3) compute and saturate to u8
+        uint8x8_t r8 = vqmovun_s16(vaddq_s16(y_s16, vr));
+        uint8x8_t g8 = vqmovun_s16(vsubq_s16(y_s16, vg));
+        uint8x8_t b8 = vqmovun_s16(vaddq_s16(y_s16, vb));
+
+        // 4) extract lanes 0..3 (y0,y1,y2,y3) and store to p1..p4
+        uint8_t rt[8], gt[8], bt[8];
+        vst1_u8(rt, r8);
+        vst1_u8(gt, g8);
+        vst1_u8(bt, b8);
+
+        p1->r = rt[0]; p1->g = gt[0]; p1->b = bt[0];
+        p2->r = rt[1]; p2->g = gt[1]; p2->b = bt[1];
+        p3->r = rt[2]; p3->g = gt[2]; p3->b = bt[2];
+        p4->r = rt[3]; p4->g = gt[3]; p4->b = bt[3];
+
+#else
+        // ---- original scalar path ----
         p1->r = qoy_8bit_clamp(pin->y[0] + r_diff);
         p1->g = qoy_8bit_clamp(pin->y[0] - g_diff);
         p1->b = qoy_8bit_clamp(pin->y[0] + b_diff);
@@ -775,6 +818,7 @@ static inline int qoy_ycbcra_to_rgba_two_lines(const void* ycbcr420a_in, int wid
         p4->r = qoy_8bit_clamp(pin->y[3] + r_diff);
         p4->g = qoy_8bit_clamp(pin->y[3] - g_diff);
         p4->b = qoy_8bit_clamp(pin->y[3] + b_diff);
+#endif
 
         if (channels_out == 4) {
             if (channels_in == 4) {

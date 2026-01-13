@@ -1,0 +1,15 @@
+== baseline run 4 ==
+## Benchmarking ./qoy_png/*.png -- 1000 runs
+
+## Total for ./qoy_png
+        decode ms   encode ms   decode mpps   encode mpps   size kb    rate
+qoi:          0.1         0.1        778.74        547.55        15    5.4%
+qoy-rgb:      0.2         0.2        394.38        442.13        10    3.6%
+qoy-ycc:      0.1         0.1       1225.28        916.58        10    3.6%
+
+# Grand total for ./qoy_png
+        decode ms   encode ms   decode mpps   encode mpps   size kb    rate
+qoi:          0.1         0.1        778.74        547.55        15    5.4%
+qoy-rgb:      0.2         0.2        394.38        442.13        10    3.6%
+qoy-ycc:      0.1         0.1       1225.28        916.58        10    3.6%
+

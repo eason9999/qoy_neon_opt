@@ -1,0 +1,15 @@
+== neon run 4 ==
+## Benchmarking ./qoy_png/*.png -- 1000 runs
+
+## Total for ./qoy_png
+        decode ms   encode ms   decode mpps   encode mpps   size kb    rate
+qoi:          0.1         0.1        789.12        552.32        15    5.4%
+qoy-rgb:      0.1         0.2        520.87        444.07        10    3.6%
+qoy-ycc:      0.1         0.1       1240.57        923.66        10    3.6%
+
+# Grand total for ./qoy_png
+        decode ms   encode ms   decode mpps   encode mpps   size kb    rate
+qoi:          0.1         0.1        789.12        552.32        15    5.4%
+qoy-rgb:      0.1         0.2        520.87        444.07        10    3.6%
+qoy-ycc:      0.1         0.1       1240.57        923.66        10    3.6%
+
